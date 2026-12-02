@@ -18,8 +18,8 @@ with patch.dict(os.environ, {
     "CARD_ENCRYPTION_KEY": Fernet.generate_key().decode("ascii"),
     "JWT_SECRET": secrets.token_urlsafe(48),
 }):
-    from src.Database import Base, get_db
-    from src.main import app
+    from backend.src.Database import Base, get_db
+    from backend.main import app
     from src.Models.User_Model import User, Admin
     from src.Models.Customer_Models import Customer, CreditCard
     from src.Models.Movie_Models import Movie, FavoriteMovie
