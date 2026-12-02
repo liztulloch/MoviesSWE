@@ -11,6 +11,8 @@ from ..Models.Seat_Models import ShowSeat
 from ..schemas.Card_schema import SavedCardSchema
 from ..schemas.Order_schema import OrderResponse, PaymentQuote
 from .booking_service import BookingError, require_active_customer, require_booking_draft
+from .pricing_decorator import ( BasePriceCalculator, PromotionDecorator, TaxDecorator, BookingFeeDecorator,
+)
 
 
 def money(value):
@@ -27,31 +29,54 @@ def owned_order(db, booking_id, customer_id):
 
 def amounts(db, draft, promo_code):
     settings = db.get(CheckoutSettings, 1)
+
     if settings is None:
         raise BookingError("Checkout pricing is not configured.", 503)
+
     rate, fee = settings.tax_rate, settings.booking_fee
+
     if not Decimal("0") <= rate <= Decimal("1") or fee < 0:
         raise BookingError("Checkout pricing is invalid.", 503)
-    prices = dict(db.execute(select(TicketPrice.ticket_type, TicketPrice.price)).all())
-    quantities = {"Adult": draft.adult, "Child": draft.child, "Senior": draft.senior}
+
+    prices = dict(db.execute(
+        select(TicketPrice.ticket_type, TicketPrice.price)
+    ).all())
+
+    quantities = {
+        "Adult": draft.adult,
+        "Child": draft.child,
+        "Senior": draft.senior
+    }
+
     subtotal = Decimal("0")
+
     for category, quantity in quantities.items():
         if quantity:
             if category not in prices or prices[category] < 0:
                 raise BookingError("Ticket pricing is not configured.", 503)
+
             subtotal += prices[category] * quantity
-    code, discount = None, Decimal("0")
+
+    calculator = BasePriceCalculator(subtotal)
+
     if promo_code:
         promotion = db.get(Promotion, promo_code.strip().upper())
+
         if (promotion is None or not promotion.valid
                 or promotion.expiration_date < date.today()
                 or not Decimal("0") < promotion.discount <= Decimal("100")):
             raise BookingError("Promotion code is invalid.", 400)
-        code = promotion.promo_code
-        discount = money(subtotal * promotion.discount / Decimal("100"))
-    tax = money((subtotal - discount) * rate)
-    return prices, dict(subtotal=money(subtotal), promo_code=code, discount_amount=discount,
-                        tax_rate=rate, tax=tax, booking_fee=fee, total=money(subtotal-discount+tax+fee))
+
+        calculator = PromotionDecorator(
+            calculator,
+            promotion.promo_code,
+            promotion.discount
+        )
+
+    calculator = TaxDecorator(calculator, rate)
+    calculator = BookingFeeDecorator(calculator, fee)
+
+    return prices, calculator.calculate()
 
 
 def selection(db, draft):
