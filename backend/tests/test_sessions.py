@@ -27,7 +27,7 @@ with patch.dict(os.environ, {
     from src.Routes.Auth_routes import logout
     from src.dependencies.auth_dependency import get_current_session
     from src.schemas.Profile_schema import ChangePasswordRequest, ResetPasswordRequest
-    from src.Database import Base
+    from backend.src.Database import Base
 
 
 class SessionTests(unittest.TestCase):
