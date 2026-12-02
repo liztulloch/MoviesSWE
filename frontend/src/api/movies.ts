@@ -10,6 +10,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 export interface MovieQuery {
   title?: string;
   genre?: string;
+  date?: string; // YYYY-MM-DD: only movies with a showing that day
 }
 
 // A movie can have several genres in one string, e.g. "Sci-Fi, Drama"
@@ -56,6 +57,7 @@ async function get(path: string): Promise<any[]> {
 export async function getMovies(query: MovieQuery = {}): Promise<Movie[]> {
   const title = query.title?.trim();
 
+  // Mock movies have no showtimes, so the date filter only works against the backend.
   if (USE_MOCK) {
     const t = title?.toLowerCase();
     return mockMovies.filter(
@@ -67,6 +69,7 @@ export async function getMovies(query: MovieQuery = {}): Promise<Movie[]> {
 
   const params = new URLSearchParams();
   if (query.genre) params.set("genre", query.genre);
+  if (query.date) params.set("show_date", query.date);
 
   // /search covers both statuses but can't handle an empty search box.
   if (title) {

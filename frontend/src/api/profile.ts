@@ -39,7 +39,7 @@ export const toCardBody = (c: CardInput) => ({
   billing_address: formatAddress(c.billingAddress),
 });
 
-function toSavedCard(raw: any): SavedCard {
+export function toSavedCard(raw: any): SavedCard {
   return {
     id: raw.card_id ?? raw.id,
     cardholderName: raw.cardholder_name ?? "",

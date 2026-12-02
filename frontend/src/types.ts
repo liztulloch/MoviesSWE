@@ -74,6 +74,63 @@ export interface CheckoutSummary {
   checkoutEmail: string | null;
 }
 
+// Orders and recommendations (final release)
+export interface PriceBreakdown {
+  subtotal: number;
+  promoCode: string | null;
+  discount: number;
+  taxRate: number; // 0.07 = 7%
+  tax: number;
+  bookingFee: number;
+  total: number;
+}
+
+export interface PaymentQuote extends PriceBreakdown {
+  savedCards: SavedCard[];
+}
+
+export type PaymentMethod = { savedCardId: number } | { newCard: CardInput };
+
+export interface OrderTicket {
+  id: number;
+  seat: number;
+  type: string;
+  price: number;
+}
+
+export interface Order extends PriceBreakdown {
+  id: number;
+  movieTitle: string;
+  date: string;
+  time: string;
+  hall: number;
+  tickets: OrderTicket[];
+  email: string;
+  paymentRef: string;
+  cardBrand: string;
+  cardLast4: string;
+  createdAt: string;
+  emailSent: boolean;
+}
+
+export interface Recommendation {
+  movie: Movie;
+  reason: string;
+}
+
+export interface RecommendationList {
+  basedOnFavorites: boolean;
+  picks: Recommendation[];
+}
+
+export interface Promotion {
+  code: string;
+  discount: number; // percent off
+  subject: string;
+  description: string;
+  expires: string; // YYYY-MM-DD
+}
+
 // Accounts (Sprint 2)
 export type Role = "customer" | "admin";
 

@@ -25,7 +25,12 @@ export default function Navbar() {
             <Link to="/register" className="btn btn-primary btn-sm">Sign up</Link>
           </>
         )}
-        {user?.role === "customer" && <NavLink to="/profile">My profile</NavLink>}
+        {user?.role === "customer" && (
+          <>
+            <NavLink to="/orders">My tickets</NavLink>
+            <NavLink to="/profile">My profile</NavLink>
+          </>
+        )}
         {user?.role === "admin" && <NavLink to="/admin">Admin portal</NavLink>}
         {user && (
           <>

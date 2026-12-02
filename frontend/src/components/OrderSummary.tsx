@@ -1,9 +1,9 @@
 import { formatShowDate, seatLabel } from "../showtimes";
-import type { CheckoutSummary } from "../types";
+import { money } from "../format";
+import type { CheckoutSummary, PriceBreakdown } from "../types";
 
-const money = (n: number) => `$${n.toFixed(2)}`;
-
-export default function OrderSummary({ summary }: { summary: CheckoutSummary }) {
+// Without prices (before the payment step) the table ends at the pre-tax total.
+export default function OrderSummary({ summary, prices }: { summary: CheckoutSummary; prices?: PriceBreakdown }) {
   const ticketCount = summary.tickets.reduce((sum, t) => sum + t.quantity, 0);
   return (
     <section className="order" aria-label="Order summary">
@@ -24,9 +24,26 @@ export default function OrderSummary({ summary }: { summary: CheckoutSummary }) 
           ))}
         </tbody>
         <tfoot>
-          <tr><th scope="row" colSpan={3}>Total before tax</th><td>{money(summary.subtotal)}</td></tr>
+          {prices ? <PriceRows prices={prices} span={3} /> : (
+            <tr><th scope="row" colSpan={3}>Total before tax</th><td>{money(summary.subtotal)}</td></tr>
+          )}
         </tfoot>
       </table>
     </section>
+  );
+}
+
+export function PriceRows({ prices, span = 1 }: { prices: PriceBreakdown; span?: number }) {
+  const rows: [string, string][] = [["Subtotal", money(prices.subtotal)]];
+  if (prices.discount > 0) rows.push([`Promo ${prices.promoCode}`, `−${money(prices.discount)}`]);
+  rows.push([`Tax (${+(prices.taxRate * 100).toFixed(2)}%)`, money(prices.tax)]);
+  rows.push(["Booking fee", money(prices.bookingFee)]);
+  return (
+    <>
+      {rows.map(([label, value]) => (
+        <tr key={label} className="price-row"><th scope="row" colSpan={span}>{label}</th><td>{value}</td></tr>
+      ))}
+      <tr className="price-total"><th scope="row" colSpan={span}>Total</th><td>{money(prices.total)}</td></tr>
+    </>
   );
 }
