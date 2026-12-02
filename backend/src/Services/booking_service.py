@@ -6,10 +6,11 @@ from sqlalchemy import select, update, or_
 from sqlalchemy.orm import Session, selectinload
 
 from ..Models.Booking_Models import BookingDraft, TicketPrice
+from ..Models.Order_Models import Booking
 from ..Models.Customer_Models import Customer
 from ..Models.Movie_Models import Showtime
 from ..Models.Seat_Models import Seat, ShowSeat
-from ..Schemas.Booking_schema import (
+from ..schemas.Booking_schema import (
     BookingDraftRequest, BookingDraftResponse, BookingDraftCreatedResponse,
     BookingDraftUpdateRequest, CheckoutSeat, CheckoutTicketLine, CheckoutSummary,
     CheckoutEmailResponse,
@@ -72,6 +73,9 @@ def require_booking_draft(
     if draft is None:
         raise BookingError("Booking draft not found or access denied.", 404)
 
+    if db.scalar(select(Booking.booking_id).where(Booking.source_draft_id == draft_id)) is not None:
+        raise BookingError("This draft is already purchased. Open the order instead.", 409)
+
     if draft.customer_id is not None:
         if draft.customer_id != customer_id:
             raise BookingError("Booking draft not found or access denied.", 404)
@@ -90,7 +94,7 @@ def list_customer_booking_drafts(db: Session, customer_id: int) -> list[BookingD
     require_active_customer(db, customer_id)
     drafts = db.scalars(
         select(BookingDraft)
-        .where(BookingDraft.customer_id == customer_id)
+        .where(BookingDraft.customer_id == customer_id, ~select(Booking.booking_id).where(Booking.source_draft_id == BookingDraft.draft_id).exists())
         .options(selectinload(BookingDraft.show_seats))
         .order_by(BookingDraft.draft_id.desc())
     ).all()
@@ -239,6 +243,8 @@ def confirm_checkout_email(
         if draft is None:
             raise BookingError("Booking draft not found or access denied.", 404)
 
+        if db.scalar(select(Booking.booking_id).where(Booking.source_draft_id == draft_id)) is not None:
+            raise BookingError("This draft is already purchased.", 409)
         draft.checkout_email = email
         response = CheckoutEmailResponse(draft_id=draft.draft_id, checkout_email=email)
         db.commit()

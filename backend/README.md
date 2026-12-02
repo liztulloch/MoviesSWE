@@ -185,3 +185,20 @@ releases seats no longer selected. This replaces the earlier
 `POST /booking-drafts` creates tickets and seats together and also requires
 `showtime_id`. `GET /booking-drafts/{draft_id}` still restores saved state.
 No further SQL changes are required. Tests remain deferred.
+
+## Booking Facade (design-pattern demo)
+
+The purchase route is the client of `BookingFacade.book_movie()`.
+Show these files in this order during the demo:
+
+1. `src/Routes/Order_routes.py`: `complete_purchase()` makes one facade call.
+2. `src/Services/booking_facade.py`: `book_movie()` coordinates the workflow.
+3. `src/Services/order_service.py`: `save_purchase()` validates the customer,
+   selection, pricing and demo payment, then saves the order/tickets/seats.
+4. `src/Services/order_notification_service.py`: `notify_order()` sends the email
+   after the database commit. Email failure does not undo the booking.
+
+Flow: Purchase route -> BookingFacade -> order service -> notification service
+-> confirmation response. The facade hides the coordination of these subsystems
+behind one method. Existing authentication remains a route dependency.
+There are no database or frontend changes for this refactor.

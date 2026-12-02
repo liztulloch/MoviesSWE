@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from ..Database import get_db
 from ..Models.Movie_Models import Movie
-from ..Schemas.Movie_schema import MovieCreate, MovieSchema
+from ..schemas.Movie_schema import MovieCreate, MovieSchema
 
 router = APIRouter(
     prefix="/admin/movies",

@@ -7,6 +7,7 @@ FastAPI app entrypoint. Run with:
     uvicorn src.main:app --reload  # when running from the `backend` package (recommended)
 """
 
+from src.Routes.Order_routes import router as order_router
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -19,6 +20,7 @@ from src.Routes.Showtime_routes import router as showtime_router
 from src.Routes.Booking_routes import router as booking_router
 from src.Routes.Admin_schedule import router as admin_schedule_router
 from src.Routes.Admin_movie import router as admin_movie_router
+from src.Routes.Recommendation_routes import router as recommendation_router
 
 
 app = FastAPI(title="Cinema Booking API", version="0.1.0")
@@ -31,12 +33,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(recommendation_router)
 app.include_router(movie_router)
 app.include_router(registration_router)
 app.include_router(profile_router)
 app.include_router(auth_router)
 app.include_router(showtime_router)
 app.include_router(booking_router)
+app.include_router(order_router)
 app.include_router(admin_schedule_router)
 app.include_router(admin_movie_router)
 

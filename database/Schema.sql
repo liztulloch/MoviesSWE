@@ -4,6 +4,7 @@ USE `cinema_booking`;
 
 DROP TABLE IF EXISTS `Ticket`;
 DROP TABLE IF EXISTS `TicketPrice`;
+DROP TABLE IF EXISTS `CheckoutSettings`;
 DROP TABLE IF EXISTS `ShowSeat`;
 DROP TABLE IF EXISTS `BookingDraft`;
 DROP TABLE IF EXISTS `FavoriteMovie`;
@@ -199,24 +200,46 @@ CREATE TABLE IF NOT EXISTS `cinema_booking`.`Promotion` (
     PRIMARY KEY (`promo_code`)
 ) ENGINE = InnoDB;
 
+CREATE TABLE IF NOT EXISTS `cinema_booking`.`CheckoutSettings` (
+    `settings_id` INT NOT NULL PRIMARY KEY,
+    `tax_rate` DECIMAL(5,4) NOT NULL,
+    `booking_fee` DECIMAL(7,2) NOT NULL,
+    CHECK (`settings_id` = 1),
+    CHECK (`tax_rate` BETWEEN 0 AND 1),
+    CHECK (`booking_fee` >= 0)
+) ENGINE = InnoDB;
+
+-- Demo defaults: tax applies to discounted tickets; fee is per order.
+INSERT INTO CheckoutSettings (settings_id, tax_rate, booking_fee)
+VALUES (1, 0.0700, 2.50);
+
 CREATE TABLE IF NOT EXISTS `cinema_booking`.`Booking` (
-    `booking_Id` INT NOT NULL AUTO_INCREMENT,
-    `total` DECIMAL(10,2) NOT NULL,
+    `booking_Id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `source_draft_id` INT NOT NULL UNIQUE,
     `customer_id` INT NOT NULL,
     `promo_code` VARCHAR(20) NULL,
-    PRIMARY KEY (`booking_Id`),
-    INDEX `fk_booking_customer1_idx` (`customer_id`),
-    INDEX `fk_booking_promotion1_idx` (`promo_code`),
-    CONSTRAINT `fk_booking_customer1`
-        FOREIGN KEY (`customer_id`)
-        REFERENCES `cinema_booking`.`Customer` (`customer_id`)
-        ON DELETE NO ACTION
-        ON UPDATE NO ACTION,
-    CONSTRAINT `fk_booking_promotion1`
-        FOREIGN KEY (`promo_code`)
-        REFERENCES `cinema_booking`.`Promotion` (`promo_code`)
-		ON DELETE SET NULL
-        ON UPDATE CASCADE
+    `subtotal` DECIMAL(10,2) NOT NULL,
+    `discount_amount` DECIMAL(10,2) NOT NULL,
+    `tax_rate` DECIMAL(5,4) NOT NULL,
+    `tax` DECIMAL(10,2) NOT NULL,
+    `booking_fee` DECIMAL(7,2) NOT NULL,
+    `total` DECIMAL(10,2) NOT NULL,
+    `movie_title` VARCHAR(255) NOT NULL,
+    `showtime_id` INT NOT NULL,
+    `show_date` DATE NOT NULL,
+    `show_time` VARCHAR(10) NOT NULL,
+    `hall_number` INT NOT NULL,
+    `checkout_email` VARCHAR(254) NOT NULL,
+    `payment_reference` VARCHAR(64) NOT NULL UNIQUE,
+    `payment_mode` VARCHAR(20) NOT NULL,
+    `card_last4` VARCHAR(4) NOT NULL,
+    `card_brand` VARCHAR(30) NOT NULL,
+    `created_at` DATETIME NOT NULL,
+    `confirmation_email_sent` BOOLEAN NOT NULL DEFAULT FALSE,
+    FOREIGN KEY (`customer_id`) REFERENCES Customer (`customer_id`),
+    FOREIGN KEY (`showtime_id`) REFERENCES Showtime (`showtime_id`),
+    FOREIGN KEY (`promo_code`) REFERENCES Promotion (`promo_code`)
+        ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS `cinema_booking`.`TicketPrice` (
@@ -231,7 +254,8 @@ VALUES ('Adult', 12.00), ('Child', 8.00), ('Senior', 9.00);
 
 CREATE TABLE IF NOT EXISTS `cinema_booking`.`Ticket` (
     `ticket_id` INT NOT NULL AUTO_INCREMENT,
-    `show_seat_id` INT NOT NULL,
+    `show_seat_id` INT NOT NULL UNIQUE,
+    `seat_number` INT NOT NULL,
     `price` DECIMAL(10,2) NOT NULL,
     `booking_Id` INT NOT NULL,
     `ticket_type` ENUM(
