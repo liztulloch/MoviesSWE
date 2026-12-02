@@ -78,6 +78,17 @@ export function cardBrand(number: string) {
   return "Card";
 }
 
+export function expiryError(expiry: string, now = new Date()) {
+  const m = expiry.match(/^(\d{2})\/(\d{2})$/);
+  if (!m) return "Expiration date is required, as MM/YY.";
+  const month = Number(m[1]);
+  const year = 2000 + Number(m[2]);
+  if (month < 1 || month > 12) return "Month must be between 01 and 12.";
+  // Months counted from year 0, so "12/25" vs today is a single comparison.
+  if (year * 12 + month < now.getFullYear() * 12 + now.getMonth() + 1) return "This card has expired.";
+  return "";
+}
+
 // numberOptional: when editing a saved card, a blank number keeps the stored one.
 export function cardErrors(c: CardInput, numberOptional = false, now = new Date()): CardErrors {
   const errors: CardErrors = {};
@@ -89,15 +100,8 @@ export function cardErrors(c: CardInput, numberOptional = false, now = new Date(
   }
   else if (digits.length < 13 || digits.length > 19 || !passesLuhn(digits)) errors.number = "That card number isn't valid.";
 
-  const m = c.expiry.match(/^(\d{2})\/(\d{2})$/);
-  if (!m) errors.expiry = "Expiration date is required, as MM/YY.";
-  else {
-    const month = Number(m[1]);
-    const year = 2000 + Number(m[2]);
-    if (month < 1 || month > 12) errors.expiry = "Month must be between 01 and 12.";
-    // Months counted from year 0, so "12/25" vs today is a single comparison.
-    else if (year * 12 + month < now.getFullYear() * 12 + now.getMonth() + 1) errors.expiry = "This card has expired.";
-  }
+  const expiry = expiryError(c.expiry, now);
+  if (expiry) errors.expiry = expiry;
 
   const billing = addressErrors(c.billingAddress, false);
   if (hasErrors(billing)) errors.billingAddress = billing;

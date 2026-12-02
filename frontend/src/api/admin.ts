@@ -1,6 +1,6 @@
 import { request } from "./client";
 import { toMovie } from "./movies";
-import type { Movie, MovieStatus } from "../types";
+import type { Movie, MovieStatus, Promotion } from "../types";
 
 export interface NewMovie {
   title: string;
@@ -56,4 +56,24 @@ export async function addMovie(m: NewMovie): Promise<Movie> {
     },
   });
   return toMovie(res);
+}
+
+// Matches Promo_schemas.py. The backend stores the code in capitals.
+export async function addPromotion(p: Promotion): Promise<void> {
+  await request("/admin/promotions", {
+    method: "POST",
+    body: {
+      promo_code: p.code.trim().toUpperCase(),
+      discount: p.discount,
+      subject: p.subject.trim(),
+      description: p.description.trim(),
+      expiration_date: p.expires,
+    },
+  });
+}
+
+// Emails go out in the background, so this returns as soon as they're queued.
+export async function sendPromotion(code: string): Promise<number> {
+  const res = await request<any>(`/admin/promotions/${encodeURIComponent(code.trim().toUpperCase())}/send`, { method: "POST" });
+  return res.recipients;
 }

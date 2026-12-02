@@ -67,6 +67,9 @@ export async function updateBooking(ref: DraftRef, counts: TicketCounts, seatIds
   });
 }
 
+// After a purchase the draft can't be edited any more, so the booking page must not pick it up again.
+export const forgetSavedDraft = () => saveDraft(null);
+
 export async function cancelBooking(ref: DraftRef): Promise<void> {
   await request(`/booking-drafts/${ref.id}`, { method: "DELETE", headers: tokenHeader(ref) });
   saveDraft(null);
