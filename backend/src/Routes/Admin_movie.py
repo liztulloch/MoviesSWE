@@ -1,15 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from ..Database import get_db
 from ..Models.Movie_Models import Movie
 from ..Schemas.Movie_schema import MovieCreate, MovieSchema
-from ..Database import get_db
-from ..Models.Promo_Models import Promotion
-from ..Models.User_Model import User
-from ..Models.Customer_Models import Customer
-from ..Schemas.Promo_schemas import PromotionCreate, PromotionResponse
-from ..Services.email_service import send_promotion_email
 
 router = APIRouter(
     prefix="/admin/movies",
@@ -92,4 +86,3 @@ def add_movie(
         )
 
     return MovieSchema.from_movie(movie)
-
