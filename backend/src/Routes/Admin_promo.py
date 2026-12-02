@@ -14,7 +14,6 @@ router = APIRouter(
     tags=["Admin Promotions"]
 )
 
-
 @router.post(
     "",
     response_model=PromotionResponse,
@@ -22,7 +21,6 @@ router = APIRouter(
 )
 def add_promotion(
     promotion_data: PromotionCreate,
-    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     existing_promotion = (
@@ -43,12 +41,37 @@ def add_promotion(
         db.add(promotion)
         db.commit()
         db.refresh(promotion)
+
     except Exception:
         db.rollback()
+
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to create promotion"
-            )
+        )
+
+    return promotion
+
+@router.post("/{promo_code}/send")
+def send_promotion(
+    promo_code: str,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db)
+):
+    # Find promotion
+    promotion = (
+        db.query(Promotion)
+        .filter(Promotion.promo_code == promo_code)
+        .first()
+    )
+
+    if not promotion:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Promotion not found"
+        )
+
+    # Get only customers subscribed to promotions
     subscribed_emails = (
         db.query(User.email)
         .join(Customer, Customer.customer_id == User.user_id)
@@ -56,10 +79,13 @@ def add_promotion(
         .all()
     )
 
-    recipients = [row.email for row in subscribed_emails if row.email]
+    recipients = [
+        row.email
+        for row in subscribed_emails
+        if row.email
+    ]
 
-    print("Promotion recipients:", recipients)
-
+    # Send promotion to every subscribed customer
     for email in recipients:
         background_tasks.add_task(
             send_promotion_email,
@@ -71,4 +97,8 @@ def add_promotion(
             expiration_date=promotion.expiration_date
         )
 
-    return promotion
+    return {
+        "message": "Promotion queued for sending",
+        "promo_code": promotion.promo_code,
+        "recipients": len(recipients)
+    }
