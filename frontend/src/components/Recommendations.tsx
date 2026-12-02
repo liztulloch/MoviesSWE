@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { messageOf } from "../api/client";
 import { getRecommendations } from "../api/orders";
 import MovieCard from "./MovieCard";
+import { useFavorites } from "../context/FavoritesContext";
 import type { RecommendationList } from "../types";
 
 // Every request goes to Gemini, which is slow and rate limited, so each customer's picks are reused until they ask for new ones.
 const cache = new Map<number, RecommendationList>();
 
 export default function Recommendations({ userId }: { userId: number }) {
+  const { ids: favoriteIds, loading: favoritesLoading } = useFavorites();
   const [picks, setPicks] = useState<RecommendationList | null>(() => cache.get(userId) ?? null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -29,16 +31,20 @@ export default function Recommendations({ userId }: { userId: number }) {
   }, [userId, round]);
 
   const refresh = () => setRound((r) => r + 1);
+  // Hearts change instantly, but asking the AI on every click would be slow and use up the quota.
+  const stale = Boolean(picks && !favoritesLoading && picks.basedOnFavorites !== favoriteIds.size > 0);
 
   return (
     <section className="picks" aria-labelledby="picks-h" aria-busy={loading}>
       <div className="picks-head">
         <div>
           <h2 id="picks-h">Picked for you</h2>
+          {/* Only claim the picks come from favorites once the backend says they do. */}
           <p className="meta">
-            {picks && !picks.basedOnFavorites
-              ? "Tap ♡ on movies you like and these picks get more personal."
-              : "Our AI picks these from the genres you've favorited."}
+            {!picks ? "Our AI suggests movies from what's showing."
+              : stale ? "Your favorites changed. Click “New picks” to update these."
+              : picks.basedOnFavorites ? "Based on the movies you've favorited."
+              : "You haven't favorited any movies yet. Tap ♡ on a few you like, then click “New picks”."}
           </p>
         </div>
         <button type="button" className="btn btn-ghost btn-sm" disabled={loading} onClick={refresh}>
@@ -52,7 +58,9 @@ export default function Recommendations({ userId }: { userId: number }) {
         </p>
       )}
       {!picks && loading && <p className="notice">Finding movies you'll like…</p>}
-      {picks && picks.picks.length === 0 && <p className="meta">You've already favorited everything we're showing!</p>}
+      {picks?.basedOnFavorites && picks.picks.length === 0 && (
+        <p className="meta">No strong matches right now. Try “New picks” again in a moment.</p>
+      )}
       {picks && picks.picks.length > 0 && (
         <ul className="picks-grid">
           {picks.picks.map((p) => (
