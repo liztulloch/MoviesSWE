@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Numeric, Date, DateTime, ForeignKey, Boolean, Float
+from sqlalchemy import Column, Integer, String, Numeric, Date, DateTime, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 from ..Database import Base
 
@@ -9,14 +9,6 @@ class CheckoutSettings(Base):
     settings_id = Column(Integer, primary_key=True)
     tax_rate = Column(Numeric(5, 4), nullable=False)
     booking_fee = Column(Numeric(7, 2), nullable=False)
-
-
-class Promotion(Base):
-    __tablename__ = "Promotion"
-    __table_args__ = {"schema": "cinema_booking"}
-    promo_code = Column(String(20), primary_key=True)
-    discount = Column(Float, nullable=False)
-    valid = Column(Integer, nullable=False)
 
 
 class Booking(Base):

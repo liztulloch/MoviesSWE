@@ -193,12 +193,26 @@ CREATE TABLE IF NOT EXISTS `cinema_booking`.`Admin` (
         ON UPDATE NO ACTION
 ) ENGINE = InnoDB;
 
-CREATE TABLE IF NOT EXISTS `cinema_booking`.`Promotion` (
-    `promo_code` VARCHAR(20) NOT NULL,
-    `discount` DOUBLE NOT NULL,
-    `valid` TINYINT NOT NULL,
-    PRIMARY KEY (`promo_code`)
-) ENGINE = InnoDB;
+-- CREATE TABLE IF NOT EXISTS `cinema_booking`.`Promotion` (
+--     `promo_code` VARCHAR(20) NOT NULL,
+--     `discount` DOUBLE NOT NULL,
+--     `valid` TINYINT NOT NULL,
+--     PRIMARY KEY (`promo_code`)
+-- ) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS Promotion (
+    promo_code VARCHAR(20) NOT NULL,
+    discount DECIMAL(5,2) NOT NULL,
+    subject VARCHAR(255) NOT NULL,
+    description TEXT NOT NULL,
+    expiration_date DATE NOT NULL,
+    valid BOOLEAN NOT NULL DEFAULT TRUE,
+
+    PRIMARY KEY (promo_code),
+
+    CONSTRAINT ck_promotion_discount
+        CHECK (discount > 0 AND discount <= 100)
+);
 
 CREATE TABLE IF NOT EXISTS `cinema_booking`.`CheckoutSettings` (
     `settings_id` INT NOT NULL PRIMARY KEY,

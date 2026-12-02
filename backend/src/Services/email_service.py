@@ -59,3 +59,26 @@ def send_generic_email(subject: str, content: str, email: str) -> None:
         )
 
         server.send_message(message)
+def send_promotion_email(
+    email: str,
+    subject: str,
+    description: str,
+    promo_code: str,
+    discount,
+    expiration_date
+    ) -> None:
+
+    content = f"""
+    {description}
+
+    Promo Code: {promo_code}
+    Discount: {discount}% off
+    Expires: {expiration_date}
+    Use this promotion code when booking your next movie!
+    """
+
+    send_generic_email(
+    subject=subject,
+    content=content,
+    email=email
+    )

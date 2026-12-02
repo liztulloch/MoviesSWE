@@ -3,7 +3,8 @@ from datetime import datetime, timezone, date
 from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
-from ..Models.Order_Models import Booking, Ticket, Promotion, CheckoutSettings
+from ..Models.Order_Models import Booking, Ticket, CheckoutSettings
+from ..Models.Promo_Models import Promotion
 from ..Models.Booking_Models import BookingDraft, TicketPrice
 from ..Models.Customer_Models import CreditCard
 from ..Models.Seat_Models import ShowSeat
@@ -41,11 +42,13 @@ def amounts(db, draft, promo_code):
             subtotal += prices[category] * quantity
     code, discount = None, Decimal("0")
     if promo_code:
-        promotion = db.get(Promotion, promo_code.strip())
-        if promotion is None or not promotion.valid or not 0 <= Decimal(str(promotion.discount)) <= 1:
+        promotion = db.get(Promotion, promo_code.strip().upper())
+        if (promotion is None or not promotion.valid
+                or promotion.expiration_date < date.today()
+                or not Decimal("0") < promotion.discount <= Decimal("100")):
             raise BookingError("Promotion code is invalid.", 400)
         code = promotion.promo_code
-        discount = money(subtotal * Decimal(str(promotion.discount)))
+        discount = money(subtotal * promotion.discount / Decimal("100"))
     tax = money((subtotal - discount) * rate)
     return prices, dict(subtotal=money(subtotal), promo_code=code, discount_amount=discount,
                         tax_rate=rate, tax=tax, booking_fee=fee, total=money(subtotal-discount+tax+fee))
