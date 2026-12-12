@@ -629,7 +629,7 @@ Contributed to:
 
 For detailed implementation information:
 
-../docs/ELIZABETH_CONTRIBUTIONS.md
+[Elizabeth's Contributions](../docs/ELIZABETH_CONTRIBUTIONS.md)
 
 ---
 

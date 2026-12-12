@@ -12,7 +12,7 @@ The application also includes administrative functionality
 for managing movies, scheduling showtimes, and creating
 promotional campaigns.
 
----
+
 ---
 
 ## 📸 Application Screenshots
