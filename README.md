@@ -13,6 +13,34 @@ for managing movies, scheduling showtimes, and creating
 promotional campaigns.
 
 ---
+---
+
+## 📸 Application Screenshots
+
+### 🎬 Movie Browsing
+
+Browse currently running and upcoming movies.
+
+![Movie Browsing](screenshots/Home_page.png)
+
+### 🎟️ Seat Selection
+
+View available seats and select tickets for a showtime.
+
+![Seat Selection](screenshots/Booking_page.png)
+
+### 🛠️ Admin Dashboard
+
+Manage movie showtimes and theater scheduling.
+
+![Admin Dashboard](screenshots/Admin_booking.png)
+
+### Movie Info 
+View full info about a movie, including viewing the trailer 
+
+![Movie Info](screenshots/Movie_info.png)
+
+---
 
 ## ✨ Features
 
