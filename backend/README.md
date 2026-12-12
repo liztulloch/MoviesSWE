@@ -1,204 +1,652 @@
-# Backend (Cinema Booking API)
+# MoviesSWE Backend
+### Cinema Booking REST API
 
-This folder contains the FastAPI backend for the Cinema Booking project.
+The MoviesSWE backend is a Python-based REST API built
+using FastAPI, SQLAlchemy, and MySQL.
 
-## Requirements
-- Python 3.11+ (3.12 tested here)
-- A virtual environment is recommended
-- Install dependencies:
+It provides the application logic for movie management,
+customer authentication, showtime scheduling, seat selection,
+booking workflows, and promotional communications.
+
+---
+
+## 🛠️ Technology Stack
+
+| Technology | Purpose |
+|------------|---------|
+| Python | Backend programming language |
+| FastAPI | REST API framework |
+| SQLAlchemy | Database ORM |
+| MySQL | Relational database |
+| Pydantic | Request and response validation |
+| PyJWT | JWT authentication |
+| pwdlib / Argon2 | Password hashing |
+| cryptography | Sensitive data encryption |
+| PyMySQL | MySQL database driver |
+| Uvicorn | ASGI server |
+
+---
+
+## 📂 Backend Structure
+
+```text
+backend/
+│
+├── src/
+│   ├── Models/
+│   │   └── Database models
+│   │
+│   ├── Routes/
+│   │   └── API endpoints
+│   │
+│   ├── Services/
+│   │   └── Application business logic
+│   │
+│   ├── schemas/
+│   │   └── Request and response schemas
+│   │
+│   └── Database.py
+│
+├── tests/
+├── requirements.txt
+└── README.md
+```
+
+### Architecture
+
+The backend separates responsibilities across
+multiple application layers.
+
+**Routes**
+
+Handle HTTP requests, dependencies, and responses.
+
+**Services**
+
+Implement business logic and coordinate workflows.
+
+**Models**
+
+Represent database entities using SQLAlchemy.
+
+**Schemas**
+
+Validate API input and structure API output.
+
+**Database**
+
+Manages database connections and sessions.
+
+---
+
+## 🚀 Local Setup
+
+### Requirements
+
+- Python 3.11 or newer
+- MySQL 8.0
+- pip
+- Git
+
+Python 3.12 has been used during development.
+
+### 1. Create a Virtual Environment
+
+From the `backend` directory:
 
 ```bash
 python3 -m venv .venv
+```
+
+Activate it on macOS or Linux:
+
+```bash
 source .venv/bin/activate
+```
+
+### 2. Install Dependencies
+
+```bash
 pip install -r requirements.txt
 ```
 
-## Configuration
-The app reads `DATABASE_URL` from the environment. Examples:
+### 3. Configure MySQL
 
-- MySQL root with no password (local dev):
+From the repository root, open:
 
-```bash
-export DATABASE_URL='mysql+pymysql://root:@localhost:3306/cinema_booking'
+```text
+database/Schema.sql
 ```
 
-## Start server
-Run from the `backend` folder:
+Execute the script using MySQL Workbench.
+
+The database is named:
+
+```text
+cinema_booking
+```
+
+> **Warning:** The schema script drops and recreates
+> database tables. Do not run it against data you need
+> to preserve.
+
+### 4. Configure Environment Variables
+
+The application reads its database connection
+from the `DATABASE_URL` environment variable.
+
+Example:
+
+```bash
+export DATABASE_URL="mysql+pymysql://USER:PASSWORD@localhost:3306/cinema_booking"
+```
+
+Replace `USER` and `PASSWORD` with your
+local MySQL credentials.
+
+Additional secrets required by authentication
+and email functionality must be configured
+for those features to work.
+
+Never commit real credentials, API keys,
+JWT secrets, or encryption keys to Git.
+
+### 5. Start the API
+
+Run from the `backend` directory:
 
 ```bash
 uvicorn src.main:app --reload
 ```
 
-Notes:
-- Use `uvicorn main:app --reload` if you run the command with the `backend` folder as the Python module root and your `PYTHONPATH` is configured differently. The recommended command above works when `src` is a package.
+The API will start at:
 
-## Test the endpoints
-Open the interactive docs at: `http://127.0.0.1:8000/docs`.
+http://127.0.0.1:8000
 
-Or use `curl`:
+### 6. Open API Documentation
 
-```bash
-# health check
-curl -sS http://127.0.0.1:8000/health
+FastAPI automatically generates interactive
+OpenAPI documentation.
 
-# currently running movies (optionally filter by genre)
-curl -i 'http://127.0.0.1:8000/movies/currently-running?genre=Fantasy'
+Swagger UI:
 
-# coming soon
-curl -sS http://127.0.0.1:8000/movies/coming-soon
+http://127.0.0.1:8000/docs
 
-# search by name
-curl -sS 'http://127.0.0.1:8000/movies/search?name=spider'
+---
+
+## 🔌 API Overview
+
+The following endpoints represent key
+application functionality.
+
+### Movie Management
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/movies/currently-running` | Retrieve current movies |
+| GET | `/movies/coming-soon` | Retrieve upcoming movies |
+| GET | `/movies/search` | Search movies by name |
+| GET | `/movies/{movie_id}/showtimes` | Retrieve movie showtimes |
+
+### Theater Seating
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/showtimes/{showtime_id}/seats` | Retrieve a showtime's seat map |
+
+### Booking Drafts
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/booking-drafts` | Create a booking draft |
+| GET | `/booking-drafts/{draft_id}` | Retrieve a booking draft |
+| PUT | `/booking-drafts/{draft_id}` | Update tickets and seats |
+
+### Saved Payment Cards
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/user/cards` | Save a payment card |
+| PUT | `/user/cards/{card_id}` | Update a saved card |
+| DELETE | `/user/cards/{card_id}` | Remove a saved card |
+
+For authentication, administration, and other
+routes, refer to the generated OpenAPI documentation.
+
+---
+
+## 🔐 Authentication and Sessions
+
+The backend uses JWT-based authentication
+with database-backed sessions.
+
+### Login
+
+After successful authentication:
+
+1. User credentials are validated.
+2. Password verification is performed.
+3. A database session is created.
+4. A signed JWT is issued.
+
+The JWT contains a session identifier.
+
+### Authenticated Requests
+
+Protected endpoints require:
+
+```http
+Authorization: Bearer <access_token>
 ```
 
-When a query returns no results the API sets an `X-Message: No movies found` header and returns an empty JSON list `[]`.
+The backend validates the token and its
+associated session.
 
-## Saved payment cards
+### Session Invalidation
 
-All card-management requests require `Authorization: Bearer <access_token>`
-and an active customer account.
+- Logout invalidates the current session.
+- Password changes invalidate the user's sessions.
+- Password resets invalidate existing sessions.
+- Expired sessions are rejected.
 
-- `POST /user/cards` accepts `cardholder_name`, `card_number`,
-  `billing_address`, and `expiration_date` (`YYYY-MM-DD`). It returns the saved
-  card with status 201, or 409 when the customer already has three cards.
-- `PUT /user/cards/{card_id}` updates an owned card and returns status 200.
-  Send `cardholder_name`, `billing_address`, and `expiration_date`. Include
-  `card_number` only when replacing it; omitting it (or sending null) keeps
-  the existing encrypted number. Updated numbers receive the same validation.
-- `DELETE /user/cards/{card_id}` removes an owned card and returns status 200.
-  A missing card or another customer's card returns 404.
-- `GET /user/me` now includes a `cards` list. Each item contains `card_id`,
-  `cardholder_name`, `brand`, `last4`, `billing_address`, and `expiration_date`.
-  Responses omit full card numbers and encrypted card numbers.
+Session expiration timestamps are stored in UTC.
 
-Registration and card additions share validation: 13–19 ASCII digits, a valid
-Luhn checksum, and an expiration month that has not passed. Cards are valid
-through the end of the expiration month. Invalid input returns 422.
-Card numbers remain encrypted in the database. No database migration is needed.
+### Expired Session Cleanup
 
-Adding, updating, or removing a card sends the same account-update notification email as
-profile edits, after the database transaction commits. The add and update responses keep
-the saved-card fields and also includes `message` and `notification_sent`;
-the removal response includes `message` and `notification_sent`. If email
-delivery fails, the card change remains saved and the response reports
-`notification_sent: false` while retaining its successful HTTP status.
-
-## Troubleshooting
-The full `database/Schema.sql` includes both session and booking tables.
-Running it drops and recreates the tables.
-
-Login issues a signed JWT containing a MySQL-generated integer session ID.
-Logout deletes only that session. Changing or resetting a password deletes all
-of that user's sessions in the same transaction as the password update. The
-frontend should discard its token and show login after these operations.
-Previously issued tokens without a session ID are rejected.
-
-Session `expires_at` values represent UTC. Expired sessions are rejected even
-before cleanup; old expired rows can be removed with:
+Expired database sessions can be removed using:
 
 ```sql
-DELETE FROM cinema_booking.UserSession WHERE expires_at <= UTC_TIMESTAMP();
+DELETE FROM cinema_booking.UserSession
+WHERE expires_at <= UTC_TIMESTAMP();
 ```
 
-Run the isolated tests from `backend` with
-`python -m unittest discover -s tests -v`. Session tests use in-memory SQLite,
-temporary test secrets, and mocked email delivery, not the live MySQL database.
+---
 
-- `ModuleNotFoundError: No module named 'app'` — run `uvicorn src.main:app` from `backend`.
-- `pymysql.err.OperationalError (1045)` — check `DATABASE_URL` credentials.
-- If you want me to seed a local `sqlite` database with sample data, ask and I will add a small seed script.
- 
+## 🎬 Showtime Scheduling
 
-## Showtimes for a movie
+Administrative scheduling functionality supports:
 
-`GET /movies/{movie_id}/showtimes` is public and returns the database showtimes
-with `showtime_id`, `movie_id`, `hall_id`, `hall_number`, `show_date`, and
-`show_time`. Dates use `YYYY-MM-DD`; times retain the stored display format.
-Different halls showing the same movie at the same time remain separate items.
-An existing movie with no showtimes returns 200 with `[]`; a missing movie
-returns 404. No database migration is required.
+- Checking available theater time slots
+- Creating movie showtimes
+- Validating scheduling dates
+- Detecting occupied time slots
+- Creating associated seat-availability records
 
-Run isolated tests from `backend`: `python -m unittest discover -s tests -v`.
+### Scheduling Workflow
 
+1. Receive a showtime scheduling request.
+2. Validate the requested date and time.
+3. Check theater availability.
+4. Reject conflicting scheduling requests.
+5. Create the showtime record.
+6. Initialize associated seat records.
+7. Commit the database transaction.
 
-## Seat map for a showtime
+If an operation fails, the transaction
+can be rolled back.
 
-`GET /showtimes/{showtime_id}/seats` is public. It returns `showtime_id`,
-`hall_id`, `hall_number`, and a `seats` list containing `show_seat_id`,
-`seat_id`, `seat_number`, and the database `status` (for example Available
-or Booked). Seats are ordered by numeric seat number and restricted to the
-selected showing and its hall. Missing showtimes return 404; an existing
-showtime without availability records returns 200 with `seats: []`.
+### Design Considerations
 
-No database migration is required: the models map the existing Seat and
-ShowSeat tables. Populate physical Seat rows for each hall and ShowSeat rows
-for each showing before expecting seats in the response. The endpoint does
-not create availability records or reserve seats.
+Scheduling requires coordination between
+movies, theaters, showtimes, and seats.
 
+Availability checks help prevent conflicting
+bookings, while database transactions maintain
+consistency across related records.
 
-## Booking draft seat selection
+---
 
-Create a draft with `POST /booking-drafts`, then send
-`PUT /booking-drafts/{draft_id}/seats` with `X-Booking-Token` set to the
-returned access token and a JSON body such as `{"show_seat_ids": [101, 102]}`.
-The seat count must equal the draft ticket count. Duplicate IDs, wrong
-showings/halls, booked seats, and seats reserved by another draft are rejected.
-A successful replacement releases the draft's previous seats; a rejected
-replacement rolls back and preserves the original selection.
+## 🎟️ Booking Drafts
 
-Draft responses include `selected_show_seat_ids`. Public seat-map responses
-show draft-held seats as `Reserved` without exposing draft IDs or tokens.
-Automatic expiry and checkout are not implemented yet.
+The booking draft system allows customers
+to select tickets and seats before purchase.
 
-The draft tables are in `database/Schema.sql`. Running it drops and recreates tables.
+### Create a Booking Draft
 
+```http
+POST /booking-drafts
+```
 
-## Create a draft and select seats together
-
-`POST /booking-drafts` now requires `show_seat_ids` alongside `showtime_id`,
-`adult`, `child`, and `senior`. Example:
+Example request:
 
 ```json
-{"showtime_id":12,"adult":2,"child":1,"senior":0,"show_seat_ids":[101,102,103]}
+{
+  "showtime_id": 12,
+  "adult": 2,
+  "child": 1,
+  "senior": 0,
+  "show_seat_ids": [101, 102, 103]
+}
 ```
 
-The frontend keeps ticket and seat choices locally until submitting this
-request. Creating the draft and reserving all seats commit together; a failure
-rolls back both. The response includes the draft access token and selected IDs.
-`PUT /booking-drafts/{draft_id}/seats` remains available for later changes.
-This supersedes the earlier two-request creation flow. Tests remain deferred.
+The backend validates:
 
+- Ticket quantities
+- Selected seat count
+- Seat availability
+- Showtime and theater consistency
+- Conflicting reservations
 
-## Update tickets and seats together (current API)
+Ticket and seat selection are created
+within the same transaction.
 
-`PUT /booking-drafts/{draft_id}` replaces ticket quantities and selected seats
-in one transaction. Send `X-Booking-Token` and a complete selection:
+### Update a Booking Draft
+
+```http
+PUT /booking-drafts/{draft_id}
+```
+
+Include the draft access token:
+
+```http
+X-Booking-Token: <booking_token>
+```
+
+Example:
 
 ```json
-{"adult":1,"child":1,"senior":0,"show_seat_ids":[104,105]}
+{
+  "adult": 1,
+  "child": 1,
+  "senior": 0,
+  "show_seat_ids": [104, 105]
+}
 ```
 
-The draft keeps its existing showtime, ID, and access token. A failed update
-rolls back both the ticket changes and seat changes. A successful update
-releases seats no longer selected. This replaces the earlier
-`PUT /booking-drafts/{draft_id}/seats` route, which has been removed.
-`POST /booking-drafts` creates tickets and seats together and also requires
-`showtime_id`. `GET /booking-drafts/{draft_id}` still restores saved state.
-No further SQL changes are required. Tests remain deferred.
+A successful update replaces the ticket
+and seat selection.
 
-## Booking Facade (design-pattern demo)
+If validation fails, the transaction
+rolls back and preserves the previous selection.
 
-The purchase route is the client of `BookingFacade.book_movie()`.
-Show these files in this order during the demo:
+---
 
-1. `src/Routes/Order_routes.py`: `complete_purchase()` makes one facade call.
-2. `src/Services/booking_facade.py`: `book_movie()` coordinates the workflow.
-3. `src/Services/order_service.py`: `save_purchase()` validates the customer,
-   selection, pricing and demo payment, then saves the order/tickets/seats.
-4. `src/Services/order_notification_service.py`: `notify_order()` sends the email
-   after the database commit. Email failure does not undo the booking.
+## 💳 Saved Payment Cards
 
-Flow: Purchase route -> BookingFacade -> order service -> notification service
--> confirmation response. The facade hides the coordination of these subsystems
-behind one method. Existing authentication remains a route dependency.
-There are no database or frontend changes for this refactor.
+The backend supports customer payment-card
+management through authenticated endpoints.
+
+### Supported Operations
+
+- Add a saved card
+- Update an existing card
+- Remove a saved card
+- Retrieve masked card information
+
+### Validation
+
+Card validation includes:
+
+- 13–19 digit card numbers
+- Luhn checksum validation
+- Expiration-date validation
+- Customer ownership checks
+- Maximum saved-card limits
+
+Sensitive card numbers are encrypted
+before database storage.
+
+API responses omit full card numbers
+and encrypted values.
+
+### Account Notifications
+
+Card modifications trigger account-update
+notification emails after the database
+transaction commits.
+
+Email delivery failures do not undo
+successful card changes.
+
+> This is demonstration functionality.
+> It should not be treated as a production
+> payment-processing integration.
+
+---
+
+## 📧 Promotional Email System
+
+The promotional email system allows
+administrators to create promotions and
+send them to subscribed customers.
+
+### Promotion Creation
+
+Promotion creation stores promotion
+information in the database.
+
+### Promotion Distribution
+
+A separate endpoint handles sending
+an existing promotion.
+
+```http
+POST /admin/promotions/{promo_code}/send
+```
+
+### Distribution Workflow
+
+1. Retrieve the promotion by code.
+2. Validate that the promotion exists.
+3. Query customers who opted into emails.
+4. Collect eligible recipient addresses.
+5. Queue email tasks using FastAPI BackgroundTasks.
+6. Return the queued recipient count.
+
+### Design Decision
+
+Promotion creation and email distribution
+are separate operations.
+
+This allows administrators to create
+promotions without automatically sending them.
+
+FastAPI BackgroundTasks provide lightweight
+background processing but do not guarantee
+durable delivery or automatic retries.
+
+---
+
+## 🧩 Booking Facade
+
+The backend demonstrates the Facade
+software design pattern.
+
+### Purpose
+
+The booking workflow involves several
+related responsibilities:
+
+- Purchase validation
+- Order persistence
+- Ticket and seat processing
+- Booking notifications
+
+Instead of requiring the API route to
+coordinate each subsystem independently,
+the application uses a Booking Facade.
+
+### Implementation
+
+**Purchase Route**
+
+```text
+src/Routes/Order_routes.py
+```
+
+Calls the facade to complete a purchase.
+
+**Booking Facade**
+
+```text
+src/Services/booking_facade.py
+```
+
+Coordinates the booking workflow.
+
+**Order Service**
+
+```text
+src/Services/order_service.py
+```
+
+Handles purchase validation and persistence.
+
+**Notification Service**
+
+```text
+src/Services/order_notification_service.py
+```
+
+Handles confirmation notifications
+after the database commit.
+
+### Benefits
+
+- Simplifies the purchase API
+- Separates business responsibilities
+- Reduces direct coupling between the route
+  and individual booking subsystems
+- Improves code organization
+
+---
+
+## 🧪 Testing
+
+The backend includes isolated tests
+for selected functionality.
+
+### Run Tests
+
+From the `backend` directory:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+### Test Isolation
+
+Some tests use:
+
+- In-memory SQLite databases
+- Temporary test secrets
+- Mocked email delivery
+
+These tests do not require the live
+MySQL database.
+
+### Testing Limitations
+
+Not every application workflow has
+complete automated test coverage.
+
+Additional integration and concurrency
+testing would strengthen the project.
+
+---
+
+## 🩺 Troubleshooting
+
+### Database Authentication Error
+
+```text
+pymysql.err.OperationalError (1045)
+```
+
+Verify:
+
+- MySQL is running
+- Database credentials are correct
+- `DATABASE_URL` is configured properly
+- The database exists
+
+### Module Import Error
+
+```text
+ModuleNotFoundError
+```
+
+Ensure the server is started from
+the `backend` directory:
+
+```bash
+uvicorn src.main:app --reload
+```
+
+### No Movies Returned
+
+Some movie queries return an empty list
+when no records match the request.
+
+The response may include:
+
+```http
+X-Message: No movies found
+```
+
+---
+
+## 🔒 Security Considerations
+
+This project demonstrates several
+backend security concepts:
+
+- Password hashing
+- JWT authentication
+- Database-backed sessions
+- Request validation
+- Sensitive-data encryption
+- Authenticated API access
+
+Before production deployment, the
+application would require additional
+security review and hardening.
+
+In particular:
+
+- Secrets must be managed securely.
+- Administrative routes require verified authorization.
+- Booking concurrency should be tested.
+- Sensitive payment information requires
+  appropriate security controls.
+- Email delivery should have reliable
+  failure handling and monitoring.
+
+---
+
+## 👩‍💻 Backend Contributions
+
+### Elizabeth Tulloch
+
+Contributed to:
+
+- REST API development
+- Authentication functionality
+- Database integration
+- Movie retrieval and search
+- Administrative scheduling
+- Promotional email workflows
+
+For detailed implementation information:
+
+../docs/ELIZABETH_CONTRIBUTIONS.md
+
+---
+
+## 📚 Additional Resources
+
+- ../README.md
+- https://fastapi.tiangolo.com/
+- [SQLAlchemy Documentation](https://docs.sqlalchemy.org/)
+
+---
+
+## 📌 Project Notes
+
+MoviesSWE was developed as a collaborative
+academic software engineering project.
+
+The backend demonstrates REST API development,
+relational database integration, authentication,
+transactional operations, and modular
+application architecture.
